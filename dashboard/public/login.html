@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>God Bot — Login</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      background: #0d0e14;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Segoe UI', sans-serif;
+      background-image: radial-gradient(ellipse at 20% 50%, #1a1040 0%, transparent 60%),
+                        radial-gradient(ellipse at 80% 20%, #0d2040 0%, transparent 60%);
+    }
+    .card {
+      background: #13151f;
+      border: 1px solid #2a2d3e;
+      border-radius: 16px;
+      padding: 48px 40px;
+      width: 380px;
+      text-align: center;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    }
+    .shield { font-size: 56px; margin-bottom: 12px; }
+    h1 { color: #fff; font-size: 24px; font-weight: 700; margin-bottom: 4px; }
+    p  { color: #8b8fa8; font-size: 14px; margin-bottom: 32px; }
+    .error-msg {
+      background: #2d1a1a; color: #ff6b6b; border: 1px solid #4a2020;
+      border-radius: 8px; padding: 10px; margin-bottom: 16px; font-size: 13px;
+    }
+    input {
+      width: 100%; padding: 14px 16px;
+      background: #1e2130; border: 1px solid #2a2d3e;
+      border-radius: 10px; color: #fff; font-size: 15px;
+      outline: none; margin-bottom: 16px;
+      transition: border-color 0.2s;
+    }
+    input:focus { border-color: #5865f2; }
+    button {
+      width: 100%; padding: 14px;
+      background: linear-gradient(135deg, #5865f2, #7b68ee);
+      border: none; border-radius: 10px;
+      color: #fff; font-size: 15px; font-weight: 600;
+      cursor: pointer; transition: opacity 0.2s;
+    }
+    button:hover { opacity: 0.9; }
+    .footer { margin-top: 24px; color: #555; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="shield">🛡️</div>
+    <h1>God Bot Dashboard</h1>
+    <p>Enter your admin password to continue</p>
+    <div id="err" class="error-msg" style="display:none">❌ Invalid password</div>
+    <form method="POST" action="/login">
+      <input type="password" name="password" placeholder="••••••••••••" autofocus>
+      <button type="submit">Login →</button>
+    </form>
+    <div class="footer">God Bot Security System v2.0</div>
+  </div>
+  <script>
+    if (window.location.search.includes('error=1')) {
+      document.getElementById('err').style.display = 'block';
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>God Bot Dashboard</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg:      #0d0e14;
+      --surface: #13151f;
+      --card:    #1a1d2e;
+      --border:  #2a2d3e;
+      --text:    #e2e4f0;
+      --muted:   #8b8fa8;
+      --blue:    #5865f2;
+      --green:   #57f287;
+      --yellow:  #fee75c;
+      --red:     #ed4245;
+      --orange:  #ff7043;
+      --purple:  #b044f8;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:var(--bg); color:var(--text); font-family:'Segoe UI',sans-serif; display:flex; min-height:100vh; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 240px; min-height:100vh; background:var(--surface);
+      border-right:1px solid var(--border); padding:24px 0; position:fixed;
+      display:flex; flex-direction:column;
+    }
+    .sidebar-logo { padding:0 20px 24px; border-bottom:1px solid var(--border); }
+    .sidebar-logo h2 { font-size:18px; font-weight:700; }
+    .sidebar-logo span { font-size:12px; color:var(--muted); }
+    .nav-item {
+      display:flex; align-items:center; gap:12px; padding:12px 20px;
+      cursor:pointer; color:var(--muted); transition:all 0.2s; border-radius:0;
+      font-size:14px; text-decoration:none;
+    }
+    .nav-item:hover, .nav-item.active { background:#1e2130; color:var(--text); border-right:2px solid var(--blue); }
+    .nav-section { padding:16px 20px 8px; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:0.1em; }
+    .sidebar-bottom { margin-top:auto; padding:20px; border-top:1px solid var(--border); }
+
+    /* ── Main ── */
+    .main { margin-left:240px; flex:1; padding:24px; }
+    .header { display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; }
+    .header h1 { font-size:22px; font-weight:700; }
+    .live-badge { display:flex; align-items:center; gap:8px; background:var(--card); border:1px solid var(--border); padding:8px 14px; border-radius:20px; font-size:13px; }
+    .live-dot { width:8px; height:8px; background:var(--green); border-radius:50%; animation:pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+    /* ── Stat Cards ── */
+    .stats-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:16px; margin-bottom:24px; }
+    .stat-card {
+      background:var(--card); border:1px solid var(--border); border-radius:12px;
+      padding:20px; position:relative; overflow:hidden;
+    }
+    .stat-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:var(--accent,var(--blue)); }
+    .stat-card.green  { --accent: var(--green);  }
+    .stat-card.red    { --accent: var(--red);    }
+    .stat-card.yellow { --accent: var(--yellow); }
+    .stat-card.purple { --accent: var(--purple); }
+    .stat-icon { font-size:28px; margin-bottom:8px; }
+    .stat-value { font-size:28px; font-weight:700; }
+    .stat-label { font-size:13px; color:var(--muted); margin-top:4px; }
+
+    /* ── Sections ── */
+    .section { margin-bottom:24px; }
+    .section-title { font-size:15px; font-weight:600; margin-bottom:14px; display:flex; align-items:center; gap:8px; }
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+
+    /* ── Cards ── */
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; }
+    .card-title { font-size:14px; font-weight:600; margin-bottom:16px; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; }
+
+    /* ── Guild Selector ── */
+    .guild-select { background:var(--surface); border:1px solid var(--border); color:var(--text); padding:8px 14px; border-radius:8px; font-size:14px; outline:none; cursor:pointer; }
+
+    /* ── Toggle Switches ── */
+    .toggle-row { display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border); }
+    .toggle-row:last-child { border-bottom:none; }
+    .toggle-info h4 { font-size:14px; font-weight:500; }
+    .toggle-info p  { font-size:12px; color:var(--muted); margin-top:2px; }
+    .toggle { position:relative; width:44px; height:24px; }
+    .toggle input { opacity:0; width:0; height:0; }
+    .slider { position:absolute; inset:0; background:#2a2d3e; border-radius:24px; cursor:pointer; transition:0.3s; }
+    .slider:before { content:''; position:absolute; width:18px; height:18px; left:3px; bottom:3px; background:#fff; border-radius:50%; transition:0.3s; }
+    input:checked + .slider { background:var(--blue); }
+    input:checked + .slider:before { transform:translateX(20px); }
+
+    /* ── Tables ── */
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th { text-align:left; padding:10px 12px; color:var(--muted); font-weight:500; border-bottom:1px solid var(--border); }
+    td { padding:10px 12px; border-bottom:1px solid #1e2130; }
+    tr:last-child td { border-bottom:none; }
+    tr:hover td { background:#1e2130; }
+
+    /* ── Badges ── */
+    .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:11px; font-weight:600; }
+    .badge.safe     { background:#0d2d1a; color:var(--green);  }
+    .badge.low      { background:#2d2a0d; color:var(--yellow); }
+    .badge.medium   { background:#2d1e0d; color:var(--orange); }
+    .badge.high     { background:#2d1010; color:var(--red);    }
+    .badge.critical { background:#1a0505; color:#ff3030;       }
+    .badge.blue     { background:#1a1d40; color:var(--blue);   }
+
+    /* ── Buttons ── */
+    .btn { padding:8px 16px; border-radius:8px; font-size:13px; font-weight:600; cursor:pointer; border:none; transition:opacity 0.2s; }
+    .btn:hover { opacity:0.85; }
+    .btn-primary { background:var(--blue);   color:#fff; }
+    .btn-danger  { background:var(--red);    color:#fff; }
+    .btn-success { background:var(--green);  color:#000; }
+    .btn-warning { background:var(--yellow); color:#000; }
+
+    /* ── Threat Meter ── */
+    .threat-bar { height:8px; border-radius:4px; background:#1e2130; overflow:hidden; margin-top:6px; }
+    .threat-fill { height:100%; border-radius:4px; transition:width 0.5s; }
+
+    /* ── Log Entry ── */
+    .log-entry { display:flex; align-items:center; gap:12px; padding:10px 0; border-bottom:1px solid #1e2130; }
+    .log-entry:last-child { border-bottom:none; }
+    .log-icon { font-size:20px; width:32px; text-align:center; }
+    .log-info { flex:1; }
+    .log-info strong { font-size:13px; }
+    .log-info span   { font-size:12px; color:var(--muted); display:block; }
+    .log-time  { font-size:11px; color:var(--muted); white-space:nowrap; }
+
+    /* ── Chart canvas ── */
+    .chart-wrap { position:relative; height:200px; }
+
+    /* ── Status Indicator ── */
+    .status-row { display:flex; align-items:center; gap:10px; padding:10px 0; border-bottom:1px solid #1e2130; font-size:14px; }
+    .status-row:last-child { border-bottom:none; }
+    .dot { width:10px; height:10px; border-radius:50%; flex-shrink:0; }
+    .dot.green  { background:var(--green);  box-shadow:0 0 6px var(--green);  }
+    .dot.red    { background:var(--red);    box-shadow:0 0 6px var(--red);    }
+    .dot.yellow { background:var(--yellow); box-shadow:0 0 6px var(--yellow); }
+    .status-row span { flex:1; }
+    .status-row strong { font-size:13px; color:var(--muted); }
+
+    /* ── Alert Banner ── */
+    .alert-banner {
+      background: linear-gradient(135deg, #2d0a0a, #1a0505);
+      border: 1px solid #5a1010; border-radius:10px;
+      padding:14px 18px; margin-bottom:20px;
+      display:flex; align-items:center; gap:12px; font-size:14px;
+    }
+    .alert-banner.hidden { display:none; }
+
+    /* ── Prediction Meter ── */
+    .pred-score { font-size:48px; font-weight:800; text-align:center; }
+    .pred-label { text-align:center; font-size:13px; color:var(--muted); }
+
+    /* ── Responsive ── */
+    @media (max-width: 1200px) {
+      .stats-grid { grid-template-columns:repeat(2,1fr); }
+    }
+    @media (max-width: 768px) {
+      .sidebar { width:64px; }
+      .sidebar-logo span, .nav-label, .nav-section { display:none; }
+      .main { margin-left:64px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══ SIDEBAR ══════════════════════════════════════════════ -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <h2>🛡️ God Bot</h2>
+    <span id="botTag">Loading...</span>
+  </div>
+
+  <div class="nav-section">Overview</div>
+  <a class="nav-item active" onclick="showPage('overview')">📊 <span class="nav-label">Dashboard</span></a>
+  <a class="nav-item"        onclick="showPage('security')">🛡️ <span class="nav-label">Security</span></a>
+  <a class="nav-item"        onclick="showPage('logs')">    📋 <span class="nav-label">Logs</span></a>
+  <a class="nav-item"        onclick="showPage('members')"> 👤 <span class="nav-label">Members</span></a>
+
+  <div class="nav-section">Management</div>
+  <a class="nav-item" onclick="showPage('whitelist')"> 🛡️ <span class="nav-label">Whitelist</span></a>
+  <a class="nav-item" onclick="showPage('backup')">    💾 <span class="nav-label">Backup</span></a>
+  <a class="nav-item" onclick="showPage('threats')">   ☠️ <span class="nav-label">Threats</span></a>
+  <a class="nav-item" onclick="showPage('settings')">  ⚙️ <span class="nav-label">Settings</span></a>
+
+  <div class="sidebar-bottom">
+    <a class="nav-item" href="/logout">🚪 <span class="nav-label">Logout</span></a>
+  </div>
+</nav>
+
+<!-- ══ MAIN ═════════════════════════════════════════════════ -->
+<main class="main">
+
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <h1 id="pageTitle">📊 Overview</h1>
+      <select class="guild-select" id="guildSelect" onchange="loadGuild(this.value)">
+        <option>Loading guilds...</option>
+      </select>
+    </div>
+    <div class="live-badge">
+      <div class="live-dot"></div>
+      <span id="livePing">-- ms</span> |
+      <span id="liveMemory">-- MB</span> |
+      <span id="liveUptime">--</span>
+    </div>
+  </div>
+
+  <!-- Alert Banner (raids/lockdowns) -->
+  <div id="alertBanner" class="alert-banner hidden">
+    🚨 <strong>ACTIVE RAID DETECTED</strong> — Server is under attack. Lockdown may be active.
+    <button class="btn btn-danger" onclick="lockdownAction('lock')">🔒 Lock Now</button>
+    <button class="btn btn-success" onclick="lockdownAction('unlock')">🔓 Unlock</button>
+  </div>
+
+  <!-- ══ PAGE: OVERVIEW ══ -->
+  <div id="page-overview">
+    <!-- Stat cards -->
+    <div class="stats-grid">
+      <div class="stat-card"><div class="stat-icon">🖥️</div><div class="stat-value" id="guildCount">-</div><div class="stat-label">Guilds Protected</div></div>
+      <div class="stat-card green"><div class="stat-icon">👥</div><div class="stat-value" id="userCount">-</div><div class="stat-label">Total Users</div></div>
+      <div class="stat-card red"><div class="stat-icon">⚔️</div><div class="stat-value" id="punishCount">-</div><div class="stat-label">Punishments Issued</div></div>
+      <div class="stat-card yellow"><div class="stat-icon">👻</div><div class="stat-value" id="shadowCount">-</div><div class="stat-label">Shadow Banned</div></div>
+    </div>
+
+    <div class="grid-2">
+      <!-- System Status -->
+      <div class="card">
+        <div class="card-title">⚡ System Status</div>
+        <div id="systemStatus">
+          <div class="status-row"><div class="dot green"></div><span>Anti-Nuke Engine</span><strong>ACTIVE</strong></div>
+          <div class="status-row"><div class="dot green"></div><span>Anti-Raid Engine</span><strong>ACTIVE</strong></div>
+          <div class="status-row"><div class="dot green"></div><span>AutoMod System</span><strong>ACTIVE</strong></div>
+          <div class="status-row"><div class="dot green"></div><span>AI Trust Engine</span><strong>ACTIVE</strong></div>
+          <div class="status-row"><div class="dot green"></div><span>Predictive AI</span><strong>ACTIVE</strong></div>
+          <div class="status-row"><div class="dot green"></div><span>Threat Database</span><strong>SYNCED</strong></div>
+        </div>
+      </div>
+
+      <!-- Prediction Meter -->
+      <div class="card">
+        <div class="card-title">🔮 Raid Prediction Score</div>
+        <div class="pred-score" id="predScore" style="color:var(--green)">0</div>
+        <div class="pred-label" id="predLabel">No threat detected</div>
+        <div class="threat-bar" style="margin-top:16px">
+          <div class="threat-fill" id="predBar" style="width:0%;background:var(--green)"></div>
+        </div>
+        <div style="margin-top:12px;font-size:12px;color:var(--muted)" id="predSignals">—</div>
+      </div>
+    </div>
+
+    <!-- Join History Chart -->
+    <div class="section" style="margin-top:20px">
+      <div class="card">
+        <div class="card-title">📈 Join Activity — Last 7 Days</div>
+        <div class="chart-wrap"><canvas id="joinChart"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Recent Logs -->
+    <div class="section" style="margin-top:20px">
+      <div class="card">
+        <div class="card-title">📋 Recent Security Events</div>
+        <div id="recentLogs"><p style="color:var(--muted);font-size:13px">Loading...</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PAGE: SECURITY ══ -->
+  <div id="page-security" style="display:none">
+    <div class="grid-2">
+      <!-- Module Toggles -->
+      <div class="card">
+        <div class="card-title">🧩 Security Modules</div>
+        <div id="moduleToggles">Loading...</div>
+      </div>
+
+      <!-- Lockdown Control -->
+      <div class="card">
+        <div class="card-title">🔒 Lockdown Control</div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:16px">
+          Manually lock or unlock all channels in this server.
+        </p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn btn-danger"  onclick="lockdownAction('lock')">🔒 Lock Server</button>
+          <button class="btn btn-success" onclick="lockdownAction('unlock')">🔓 Unlock Server</button>
+        </div>
+        <div id="lockdownStatus" style="margin-top:14px;font-size:13px;color:var(--muted)"></div>
+      </div>
+
+      <!-- Ghost Mode -->
+      <div class="card">
+        <div class="card-title">🎭 Ghost Mode</div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:16px">
+          Bot secretly monitors admin actions and sends private alerts to the server owner only.
+        </p>
+        <div class="toggle-row">
+          <div class="toggle-info"><h4>Ghost Mode</h4><p>Silent owner-only alerts</p></div>
+          <label class="toggle">
+            <input type="checkbox" id="ghostToggle" onchange="toggle('ghostMode', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Honeypot -->
+      <div class="card">
+        <div class="card-title">🍯 Honeypot Trap</div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:16px">
+          Creates an invisible trap role. Anyone who gives it dangerous perms gets instantly banned.
+        </p>
+        <div class="toggle-row">
+          <div class="toggle-info"><h4>Honeypot Trap</h4><p>Auto-ban permission attackers</p></div>
+          <label class="toggle">
+            <input type="checkbox" id="honeypotToggle" onchange="toggle('antiNuke.honeypotEnabled', this.checked)">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <button class="btn btn-warning" style="margin-top:14px" onclick="setupHoneypot()">🔧 Setup Honeypot Role</button>
+      </div>
+    </div>
+
+    <!-- Risk Leaderboard -->
+    <div class="card" style="margin-top:20px">
+      <div class="card-title">⚠️ Top Risk Members</div>
+      <table>
+        <thead><tr><th>User</th><th>Risk Score</th><th>Threat Level</th><th>Trust Score</th><th>Spam Flags</th></tr></thead>
+        <tbody id="riskBoard"><tr><td colspan="5" style="color:var(--muted)">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ PAGE: LOGS ══ -->
+  <div id="page-logs" style="display:none">
+    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">
+      <select id="logTypeFilter" class="guild-select" onchange="loadLogs()">
+        <option value="">All Types</option>
+        <option value="raid">Raid</option>
+        <option value="nuke">Nuke</option>
+        <option value="phish">Phishing</option>
+        <option value="spam">Spam</option>
+        <option value="ban">Ban</option>
+        <option value="honeypot_triggered">Honeypot</option>
+        <option value="predictive_raid">Predictive AI</option>
+        <option value="high_risk_join">High Risk Join</option>
+      </select>
+      <button class="btn btn-primary" onclick="loadLogs()">🔄 Refresh</button>
+    </div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Time</th><th>Type</th><th>Severity</th><th>Executor</th><th>Target</th></tr></thead>
+        <tbody id="logsTable"><tr><td colspan="5" style="color:var(--muted)">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ PAGE: MEMBERS ══ -->
+  <div id="page-members" style="display:none">
+    <div style="display:flex;gap:10px;margin-bottom:16px">
+      <input id="memberSearch" type="text" placeholder="Enter User ID to look up..." style="flex:1;background:var(--card);border:1px solid var(--border);color:var(--text);padding:10px 14px;border-radius:8px;font-size:14px;outline:none">
+      <button class="btn btn-primary" onclick="searchMember()">🔍 Search</button>
+    </div>
+    <div id="memberResult" class="card" style="display:none"></div>
+  </div>
+
+  <!-- ══ PAGE: WHITELIST ══ -->
+  <div id="page-whitelist" style="display:none">
+    <div class="card">
+      <div class="card-title">🛡️ Whitelisted Users</div>
+      <div style="display:flex;gap:10px;margin-bottom:16px">
+        <input id="wlUserId" type="text" placeholder="User ID to add..." style="flex:1;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:10px 14px;border-radius:8px;font-size:14px;outline:none">
+        <button class="btn btn-success" onclick="wlAction('add')">➕ Add</button>
+      </div>
+      <table>
+        <thead><tr><th>User ID</th><th>Tag</th><th>Action</th></tr></thead>
+        <tbody id="wlTable"><tr><td colspan="3" style="color:var(--muted)">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ PAGE: BACKUP ══ -->
+  <div id="page-backup" style="display:none">
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">💾 Take Backup</div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Snapshot all channels, roles, and emojis right now.</p>
+        <input id="backupLabel" type="text" placeholder="Label (optional)" style="width:100%;background:var(--surface);border:1px solid var(--border);color:var(--text);padding:10px 14px;border-radius:8px;font-size:14px;outline:none;margin-bottom:12px">
+        <button class="btn btn-primary" onclick="takeBackup()">📸 Backup Now</button>
+        <div id="backupMsg" style="margin-top:10px;font-size:13px;color:var(--green)"></div>
+      </div>
+      <div class="card">
+        <div class="card-title">🔄 Restore Server</div>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:16px">Restore channels and roles from the latest backup.</p>
+        <button class="btn btn-warning" onclick="restore()">🔄 Full Restore</button>
+        <div id="restoreMsg" style="margin-top:10px;font-size:13px"></div>
+      </div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div class="card-title">📦 Backup History</div>
+      <table>
+        <thead><tr><th>Label</th><th>Date</th></tr></thead>
+        <tbody id="backupHistory"><tr><td colspan="2" style="color:var(--muted)">Loading...</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ══ PAGE: THREATS ══ -->
+  <div id="page-threats" style="display:none">
+    <div class="stats-grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat-card red"><div class="stat-icon">☠️</div><div class="stat-value" id="threatTotal">-</div><div class="stat-label">Total Threats</div></div>
+      <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-value" id="threatConfirmed">-</div><div class="stat-label">Confirmed</div></div>
+      <div class="stat-card yellow"><div class="stat-icon">🔄</div><div class="stat-value" id="lastSync">-</div><div class="stat-label">Last Sync</div></div>
+    </div>
+    <div class="card" style="margin-top:20px">
+      <div class="card-title">☠️ Threat Database</div>
+      <div id="threatTypes" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"></div>
+    </div>
+  </div>
+
+  <!-- ══ PAGE: SETTINGS ══ -->
+  <div id="page-settings" style="display:none">
+    <div class="card">
+      <div class="card-title">⚙️ Bot Information</div>
+      <div id="botInfo" style="font-size:14px;line-height:2;color:var(--muted)">Loading...</div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+let currentGuild = null;
+let joinChart    = null;
+
+// ── Live polling ──────────────────────────────────────────────
+async function pollLive() {
+  const r = await fetch('/api/live').then(r => r.json()).catch(() => null);
+  if (!r) return;
+  document.getElementById('livePing').textContent    = r.ping + ' ms';
+  document.getElementById('liveMemory').textContent  = r.memory + ' MB';
+  document.getElementById('liveUptime').textContent  = r.uptime;
+
+  // Raid prediction
+  const pred = r.predictions?.find(p => p.guildId === currentGuild);
+  if (pred) {
+    const el    = document.getElementById('predScore');
+    const bar   = document.getElementById('predBar');
+    const label = document.getElementById('predLabel');
+    const sigs  = document.getElementById('predSignals');
+    el.textContent      = pred.score || 0;
+    const color = pred.score >= 75 ? '#ed4245' : pred.score >= 40 ? '#ff7043' : pred.score >= 15 ? '#fee75c' : '#57f287';
+    el.style.color      = color;
+    bar.style.width     = (pred.score || 0) + '%';
+    bar.style.background= color;
+    label.textContent   = pred.prediction ? pred.prediction.toUpperCase() : 'No threat';
+    sigs.textContent    = pred.signals?.join(' | ') || '—';
+  }
+
+  if (r.lockdowns?.includes(currentGuild)) {
+    document.getElementById('alertBanner').classList.remove('hidden');
+  } else {
+    document.getElementById('alertBanner').classList.add('hidden');
+  }
+}
+setInterval(pollLive, 5000);
+
+// ── Init ──────────────────────────────────────────────────────
+async function init() {
+  const [overview, guilds] = await Promise.all([
+    fetch('/api/overview').then(r => r.json()),
+    fetch('/api/guilds').then(r => r.json()),
+  ]);
+
+  document.getElementById('botTag').textContent       = overview.bot.tag;
+  document.getElementById('guildCount').textContent   = overview.bot.guildCount;
+  document.getElementById('userCount').textContent    = overview.bot.userCount.toLocaleString();
+  document.getElementById('punishCount').textContent  = overview.stats.totalPunish;
+  document.getElementById('shadowCount').textContent  = overview.stats.shadowBanned;
+
+  const sel = document.getElementById('guildSelect');
+  sel.innerHTML = guilds.map(g => `<option value="${g.id}">${g.name} (${g.memberCount})</option>`).join('');
+  if (guilds.length) { currentGuild = guilds[0].id; loadGuild(currentGuild); }
+  pollLive();
+}
+
+// ── Load Guild Data ───────────────────────────────────────────
+async function loadGuild(guildId) {
+  currentGuild = guildId;
+  const d = await fetch(`/api/guild/${guildId}`).then(r => r.json()).catch(() => null);
+  if (!d) return;
+
+  // Join chart
+  const labels = d.joinHistory?.map(j => j.date) || [];
+  const data   = d.joinHistory?.map(j => j.count) || [];
+  if (joinChart) joinChart.destroy();
+  const ctx = document.getElementById('joinChart')?.getContext('2d');
+  if (ctx) {
+    joinChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels,
+        datasets: [{ label: 'Joins', data, borderColor: '#5865f2', backgroundColor: 'rgba(88,101,242,0.1)', fill: true, tension: 0.4, pointRadius: 4 }],
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#8b8fa8' }, grid: { color: '#1e2130' } }, y: { ticks: { color: '#8b8fa8' }, grid: { color: '#1e2130' } } } },
+    });
+  }
+
+  // Recent logs
+  const logsEl = document.getElementById('recentLogs');
+  const ICONS = { raid:'🚨',nuke:'💣',phish:'🎣',spam:'📢',ban:'🔨',honeypot_triggered:'🍯',predictive_raid:'🔮',high_risk_join:'⚠️' };
+  logsEl.innerHTML = (d.recentLogs || []).map(l => `
+    <div class="log-entry">
+      <div class="log-icon">${ICONS[l.type] || '📋'}</div>
+      <div class="log-info">
+        <strong>${l.type}</strong>
+        <span>${l.executorTag || 'Unknown'} → ${l.data?.targetTag || ''}</span>
+      </div>
+      <div class="log-time">${timeAgo(l.timestamp)}</div>
+    </div>
+  `).join('') || '<p style="color:var(--muted);font-size:13px">No recent events</p>';
+
+  // Security toggles
+  const MODULES = [
+    { key: 'antiNuke.enabled',       label: 'Anti-Nuke',     desc: 'Prevent mass deletions and permission attacks' },
+    { key: 'antiRaid.enabled',       label: 'Anti-Raid',     desc: 'Block join floods and lockdown automatically'  },
+    { key: 'automod.enabled',        label: 'AutoMod',       desc: 'Spam, links, caps, mention detection'          },
+    { key: 'antiRaid.autoLockdown',  label: 'Auto-Lockdown', desc: 'Automatically lock server during raids'        },
+    { key: 'antiRaid.predictive',    label: 'Predictive AI', desc: 'Detect raids before they fully start'          },
+    { key: 'automod.antiSpam',       label: 'Anti-Spam',     desc: 'Rate-based + pattern spam detection'           },
+    { key: 'automod.antiLinks',      label: 'Anti-Links',    desc: 'Block unauthorized link posting'               },
+    { key: 'automod.antiPhish',      label: 'Anti-Phishing', desc: 'Block phishing and scam links'                 },
+    { key: 'automod.antiCaps',       label: 'Anti-Caps',     desc: 'Block excessive caps abuse'                    },
+    { key: 'inviteTracking',         label: 'Invite Tracker','desc': 'Track who invited suspicious members'        },
+  ];
+
+  const getVal = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
+
+  document.getElementById('moduleToggles').innerHTML = MODULES.map(m => `
+    <div class="toggle-row">
+      <div class="toggle-info"><h4>${m.label}</h4><p>${m.desc}</p></div>
+      <label class="toggle">
+        <input type="checkbox" ${getVal(d.config, m.key) !== false ? 'checked' : ''} onchange="toggle('${m.key}', this.checked)">
+        <span class="slider"></span>
+      </label>
+    </div>
+  `).join('');
+
+  // Ghost + Honeypot state
+  document.getElementById('ghostToggle').checked    = d.security.ghostMode;
+  document.getElementById('honeypotToggle').checked = d.config.antiNuke?.honeypotEnabled || false;
+
+  // Risk board
+  loadRiskBoard();
+}
+
+async function loadRiskBoard() {
+  if (!currentGuild) return;
+  const data = await fetch(`/api/guild/${currentGuild}/risk-board`).then(r => r.json()).catch(() => []);
+  const colors = { safe:'safe', low:'low', medium:'medium', high:'high', critical:'critical' };
+  document.getElementById('riskBoard').innerHTML = data.map(m => `
+    <tr>
+      <td><code>${m.userId}</code></td>
+      <td>${m.riskScore}/100</td>
+      <td><span class="badge ${colors[m.threatLevel] || 'blue'}">${m.threatLevel?.toUpperCase()}</span></td>
+      <td>${m.trustScore}/100</td>
+      <td>${m.spamFlags}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" style="color:var(--muted)">No high-risk members</td></tr>';
+}
+
+// ── Logs ──────────────────────────────────────────────────────
+async function loadLogs() {
+  const type = document.getElementById('logTypeFilter')?.value || '';
+  const url  = `/api/guild/${currentGuild}/logs?limit=30${type ? '&type='+type : ''}`;
+  const data = await fetch(url).then(r => r.json()).catch(() => ({ logs: [] }));
+  const SEV  = { low:'low', medium:'medium', high:'high', critical:'critical' };
+  document.getElementById('logsTable').innerHTML = data.logs.map(l => `
+    <tr>
+      <td>${timeAgo(l.timestamp)}</td>
+      <td>${l.type}</td>
+      <td><span class="badge ${SEV[l.severity]||'blue'}">${l.severity?.toUpperCase()}</span></td>
+      <td>${l.executorTag || l.data?.executorTag || '—'}</td>
+      <td>${l.data?.targetTag || l.data?.channelName || '—'}</td>
+    </tr>
+  `).join('') || '<tr><td colspan="5" style="color:var(--muted)">No logs found</td></tr>';
+}
+
+// ── Member Search ─────────────────────────────────────────────
+async function searchMember() {
+  const uid  = document.getElementById('memberSearch').value.trim();
+  if (!uid || !currentGuild) return;
+  const d    = await fetch(`/api/guild/${currentGuild}/member/${uid}`).then(r => r.json()).catch(() => null);
+  const el   = document.getElementById('memberResult');
+  el.style.display = 'block';
+  if (!d || (!d.discordData && !d.securityData)) { el.innerHTML = '❌ Member not found.'; return; }
+  const m = d.securityData || {};
+  el.innerHTML = `
+    <div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap">
+      ${d.discordData?.avatar ? `<img src="${d.discordData.avatar}" style="width:64px;height:64px;border-radius:50%">` : ''}
+      <div style="flex:1">
+        <h3>${d.discordData?.tag || uid}</h3>
+        <p style="color:var(--muted);font-size:13px">ID: ${uid}</p>
+        <div style="display:flex;gap:20px;margin-top:12px;flex-wrap:wrap;font-size:13px">
+          <span>🛡️ Trust: <strong>${m.trustScore||0}/100</strong></span>
+          <span>⚠️ Risk: <strong>${m.riskScore||0}/100</strong></span>
+          <span>📢 Spam: <strong>${m.spamFlags||0}</strong></span>
+          <span>⚠️ Warns: <strong>${m.warningCount||0}</strong></span>
+          <span>🔁 Rejoins: <strong>${m.rejoinCount||0}</strong></span>
+          ${m.shadowBanned ? '<span style="color:var(--yellow)">👻 Shadow Banned</span>' : ''}
+          ${m.quarantined  ? '<span style="color:var(--red)">🔒 Quarantined</span>'    : ''}
+        </div>
+      </div>
+    </div>
+    ${d.punishments?.length ? `
+      <div style="margin-top:16px">
+        <strong style="font-size:13px">Recent Punishments:</strong>
+        <table style="margin-top:8px"><thead><tr><th>Action</th><th>Reason</th><th>Date</th></tr></thead>
+        <tbody>${d.punishments.map(p => `<tr><td>${p.action}</td><td>${p.reason}</td><td>${timeAgo(p.createdAt)}</td></tr>`).join('')}</tbody></table>
+      </div>` : ''}
+  `;
+}
+
+// ── Whitelist ─────────────────────────────────────────────────
+async function loadWhitelist() {
+  const data = await fetch(`/api/guild/${currentGuild}/whitelist`).then(r => r.json()).catch(() => []);
+  document.getElementById('wlTable').innerHTML = data.map(u => `
+    <tr><td><code>${u.id}</code></td><td>${u.tag}</td>
+    <td><button class="btn btn-danger" style="padding:4px 10px;font-size:12px" onclick="wlAction('remove','${u.id}')">Remove</button></td></tr>
+  `).join('') || '<tr><td colspan="3" style="color:var(--muted)">No whitelisted users</td></tr>';
+}
+async function wlAction(action, id) {
+  const userId = id || document.getElementById('wlUserId').value.trim();
+  if (!userId) return;
+  await fetch(`/api/guild/${currentGuild}/whitelist`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ userId, action }) });
+  loadWhitelist();
+}
+
+// ── Backup ────────────────────────────────────────────────────
+async function loadBackups() {
+  const data = await fetch(`/api/guild/${currentGuild}/backups`).then(r => r.json()).catch(() => []);
+  document.getElementById('backupHistory').innerHTML = data.map(b => `
+    <tr><td>${b.label}</td><td>${new Date(b.createdAt).toLocaleString()}</td></tr>
+  `).join('') || '<tr><td colspan="2" style="color:var(--muted)">No backups</td></tr>';
+}
+async function takeBackup() {
+  const label = document.getElementById('backupLabel').value || 'manual';
+  const r = await fetch(`/api/guild/${currentGuild}/backup`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ label }) }).then(r => r.json());
+  document.getElementById('backupMsg').textContent = r.success ? '✅ Backup saved!' : '❌ Failed';
+  loadBackups();
+}
+async function restore() {
+  if (!confirm('Full restore will recreate deleted roles and channels. Continue?')) return;
+  const r = await fetch(`/api/guild/${currentGuild}/restore`, { method:'POST' }).then(r => r.json());
+  document.getElementById('restoreMsg').textContent = r.success
+    ? `✅ Restored ${r.rolesRestored} roles + ${r.channelsRestored} channels`
+    : `❌ ${r.reason}`;
+  document.getElementById('restoreMsg').style.color = r.success ? 'var(--green)' : 'var(--red)';
+}
+
+// ── Threats ───────────────────────────────────────────────────
+async function loadThreats() {
+  const d = await fetch('/api/threats').then(r => r.json()).catch(() => ({}));
+  document.getElementById('threatTotal').textContent     = d.total || 0;
+  document.getElementById('threatConfirmed').textContent = d.confirmed || 0;
+  document.getElementById('lastSync').textContent        = d.lastSync ? timeAgo(d.lastSync) : 'Never';
+  document.getElementById('threatTypes').innerHTML = (d.byType || []).map(t =>
+    `<span class="badge high">${t._id}: ${t.count}</span>`).join('');
+}
+
+// ── Controls ──────────────────────────────────────────────────
+async function toggle(module, value) {
+  await fetch(`/api/guild/${currentGuild}/toggle`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ module, value }) });
+}
+async function lockdownAction(action) {
+  await fetch(`/api/guild/${currentGuild}/lockdown`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ action }) });
+  document.getElementById('lockdownStatus').textContent = action === 'lock' ? '🔒 Server locked' : '✅ Server unlocked';
+  document.getElementById('lockdownStatus').style.color = action === 'lock' ? 'var(--red)' : 'var(--green)';
+}
+async function setupHoneypot() {
+  await fetch(`/api/guild/${currentGuild}/toggle`, { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ module:'antiNuke.honeypotEnabled', value:true }) });
+  alert('✅ Honeypot setup triggered. Check your mod-logs channel.');
+}
+
+// ── Navigation ────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('[id^="page-"]').forEach(el => el.style.display = 'none');
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.getElementById('page-' + name).style.display = 'block';
+  event?.target?.closest('.nav-item')?.classList.add('active');
+  const titles = { overview:'📊 Overview', security:'🛡️ Security', logs:'📋 Security Logs', members:'👤 Member Search', whitelist:'🛡️ Whitelist', backup:'💾 Backup & Restore', threats:'☠️ Threat Database', settings:'⚙️ Settings' };
+  document.getElementById('pageTitle').textContent = titles[name] || name;
+  if (name === 'logs')      loadLogs();
+  if (name === 'whitelist') loadWhitelist();
+  if (name === 'backup')    loadBackups();
+  if (name === 'threats')   loadThreats();
+  if (name === 'settings')  loadSettings();
+}
+
+async function loadSettings() {
+  const d = await fetch('/api/overview').then(r => r.json());
+  document.getElementById('botInfo').innerHTML = `
+    <div>🤖 Bot Tag: <strong style="color:var(--text)">${d.bot.tag}</strong></div>
+    <div>🖥️ Guilds: <strong style="color:var(--text)">${d.bot.guildCount}</strong></div>
+    <div>⚡ Ping: <strong style="color:var(--text)">${d.bot.ping}</strong></div>
+    <div>🧠 Memory: <strong style="color:var(--text)">${d.bot.memUsage}</strong></div>
+    <div>⏱️ Uptime: <strong style="color:var(--text)">${d.bot.uptime}</strong></div>
+    <div>📟 Commands: <strong style="color:var(--text)">${d.bot.cmdCount}</strong></div>
+  `;
+}
+
+// ── Helpers ───────────────────────────────────────────────────
+function timeAgo(ts) {
+  const s = Math.floor((Date.now() - new Date(ts)) / 1000);
+  if (s < 60)  return s + 's ago';
+  if (s < 3600) return Math.floor(s/60) + 'm ago';
+  if (s < 86400)return Math.floor(s/3600) + 'h ago';
+  return Math.floor(s/86400) + 'd ago';
+}
+
+init();
+</script>
+</body>
+</html>
